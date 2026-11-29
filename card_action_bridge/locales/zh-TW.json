@@ -1,0 +1,12 @@
+{
+  "bridge.disabled": "外掛已安裝但尚未啟用。請把 config.toml 裡的 [plugin] enabled 改為 true。",
+  "bridge.not_configured": "外掛設定有誤，請檢查 config.toml 與閘道日誌。",
+  "bridge.denied": "目前會話或目前帳號不允許使用這個按鈕。",
+  "bridge.rate_limited": "最近一小時觸發次數過多，請稍後再點。",
+  "bridge.outside_hours": "這個按鈕只在設定的時段內可用。",
+  "bridge.card_expired": "這張卡片已過期，請使用較新的卡片。",
+  "bridge.card_no_ts": "這張卡片沒有時間戳，無法確認時效。",
+  "bridge.in_progress": "這次點擊正在處理中，請稍等。",
+  "bridge.inject_failed": "無法從這次點擊發起會話。請先在本會話傳一則訊息，再重新點擊。",
+  "bridge.error": "處理本次點擊時發生錯誤，請查看閘道日誌。"
+}

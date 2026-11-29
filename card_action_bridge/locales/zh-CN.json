@@ -1,0 +1,12 @@
+{
+  "bridge.disabled": "插件已安装但尚未启用。请把 config.toml 里的 [plugin] enabled 改为 true。",
+  "bridge.not_configured": "插件配置有误，请检查 config.toml 与网关日志。",
+  "bridge.denied": "当前会话或当前账号不允许使用这个按钮。",
+  "bridge.rate_limited": "最近一小时触发次数过多，请稍后再点。",
+  "bridge.outside_hours": "这个按钮只在配置的时段内可用。",
+  "bridge.card_expired": "这张卡片已过期，请使用较新的卡片。",
+  "bridge.card_no_ts": "这张卡片没有时间戳，无法确认时效。",
+  "bridge.in_progress": "这次点击正在处理中，请稍等。",
+  "bridge.inject_failed": "无法从这次点击发起会话。请先在本会话发一条消息，再重新点击。",
+  "bridge.error": "处理本次点击时出错，请查看网关日志。"
+}

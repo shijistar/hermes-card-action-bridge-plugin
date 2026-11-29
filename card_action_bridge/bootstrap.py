@@ -1,0 +1,65 @@
+"""Wiring: config store, language memory, the ``/card`` command and the sampler hook."""
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+
+from . import langdetect
+from .config import ConfigStore
+from .handler import Handler
+from .memory import InjectionFingerprints, LanguageMemory
+
+LOGGER = logging.getLogger(__name__)
+
+PLUGIN_DIR = Path(__file__).resolve().parents[1]
+
+
+def _message_text(user_message) -> str:
+    """Flatten ``str`` / multimodal content parts into plain text."""
+    if isinstance(user_message, str):
+        return user_message
+    if isinstance(user_message, list):
+        parts: list[str] = []
+        for item in user_message:
+            if isinstance(item, dict):
+                if item.get("type") in (None, "text") and isinstance(item.get("text"), str):
+                    parts.append(item["text"])
+            elif isinstance(item, str):
+                parts.append(item)
+        return "\n".join(parts)
+    return ""
+
+
+def register(ctx) -> None:
+    store = ConfigStore(str(PLUGIN_DIR / "config.toml"))
+    memory = LanguageMemory(ctx.state)
+    fingerprints = InjectionFingerprints()
+    handler = Handler(ctx, store, memory, fingerprints)
+
+    ctx.register_command(
+        "card",
+        handler,
+        description="Handle a Feishu card button click (internal).",
+        args_hint="<tag> [json]",
+    )
+
+    def on_pre_llm_call(
+        user_message: str = "",
+        platform: str = "",
+        parent_session_id: str = "",
+        session_id: str = "",
+        **_kwargs,
+    ) -> None:
+        """Sample the user's own message to remember which language they write in."""
+        try:
+            if (platform or "").lower() != "feishu" or parent_session_id:
+                return None
+            text = _message_text(user_message).strip()
+            if not text or fingerprints.matches(text):
+                return None
+            memory.observe(session_id, langdetect.classify(text))
+        except Exception:
+            LOGGER.debug("card-action-bridge: language sampling failed", exc_info=True)
+        return None
+
+    ctx.register_hook("pre_llm_call", on_pre_llm_call)

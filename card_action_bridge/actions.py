@@ -1,0 +1,97 @@
+"""Action lookup, per-chat dedupe and hourly rate limiting."""
+from __future__ import annotations
+
+import threading
+import time
+from dataclasses import dataclass
+from typing import Any, Iterator
+
+from .config import Config
+
+
+def action_value(payload: dict[str, Any], value_key: str) -> str | None:
+    """Pull the action id out of a button payload.
+
+    With ``value_key`` set the field must hold the id. Without it every string
+    value is a candidate (first match in sorted key order wins).
+    """
+    if value_key:
+        raw = payload.get(value_key)
+        return raw.strip() if isinstance(raw, str) and raw.strip() else None
+    for key in sorted(payload):
+        value = payload[key]
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def candidate_ids(payload: dict[str, Any], value_key: str) -> Iterator[str]:
+    """Every plausible action id in *payload*, most specific first."""
+    if value_key:
+        raw = payload.get(value_key)
+        if isinstance(raw, str) and raw.strip():
+            yield raw.strip()
+        return
+    for key in sorted(payload):
+        value = payload[key]
+        if isinstance(value, str) and value.strip():
+            yield value.strip()
+
+
+@dataclass
+class _Slot:
+    stamp: float
+    done: bool = False
+
+
+class DedupeStore:
+    """In-memory ``(chat, action)`` markers. Restart clears them (documented)."""
+
+    def __init__(self, clock=time.time) -> None:
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._slots: dict[tuple[str, str], _Slot] = {}
+
+    def claim(self, chat_id: str, action_id: str, window: float) -> bool:
+        """Reserve the slot. ``False`` means a click is already in flight/recent."""
+        if window <= 0:
+            return True
+        now = self._clock()
+        with self._lock:
+            self._purge(now)
+            slot = self._slots.get((chat_id, action_id))
+            if slot is not None and now - slot.stamp < window:
+                return False
+            self._slots[(chat_id, action_id)] = _Slot(stamp=now)
+            return True
+
+    def release(self, chat_id: str, action_id: str) -> None:
+        with self._lock:
+            self._slots.pop((chat_id, action_id), None)
+
+    def _purge(self, now: float) -> None:
+        stale = [key for key, slot in self._slots.items() if now - slot.stamp > 3600]
+        for key in stale:
+            self._slots.pop(key, None)
+
+
+class RateLimiter:
+    """Sliding one-hour window per chat."""
+
+    def __init__(self, clock=time.time) -> None:
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._hits: dict[str, list[float]] = {}
+
+    def allow(self, chat_id: str, limit: int) -> bool:
+        if limit <= 0:
+            return True
+        now = self._clock()
+        with self._lock:
+            hits = [stamp for stamp in self._hits.get(chat_id, []) if now - stamp < 3600]
+            if len(hits) >= limit:
+                self._hits[chat_id] = hits
+                return False
+            hits.append(now)
+            self._hits[chat_id] = hits
+            return True
