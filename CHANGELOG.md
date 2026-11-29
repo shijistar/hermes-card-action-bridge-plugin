@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.1.0 — 2026-11-29
+All notable changes to this plugin are documented here. Headings are dates
+(`## YYYY-MM-DD`), matching the release tags; the plugin version lives in
+`plugin.yaml` and is not repeated here.
+
+## 2026-11-29
 
 First release.
 
@@ -30,6 +34,8 @@ First release.
 - An empty button label no longer seeds the session language as English, and the
   language is resolved only after a click matches a configured action, so foreign
   cards cannot write language memory.
+- A no-Chinese sample no longer flips a remembered Chinese session to English; one
+  injected English notification used to pin a session to English for 30 days.
 - A transient config read failure (editor atomic save, network mount) keeps the last
   valid configuration instead of refusing every click.
 - `dedupe_seconds` longer than one hour is no longer silently capped at an hour.
@@ -40,13 +46,8 @@ First release.
 - The loader test now runs in an isolated interpreter, so an accidental absolute
   import fails in CI instead of only in production.
 - A refused `/card` registration (built-in shadowing) is logged as a warning instead
-  of claiming success.
+  of claiming success, and the declared `pre_llm_call` hook is wired regardless.
 - Error replies follow the resolved language, and a dropped reply is logged.
-- The language sampler is registered even when the host refuses `/card`, so the
-  hook declared in `plugin.yaml` is always wired.
-
-- A no-Chinese sample no longer flips a remembered Chinese session to English; one
-  injected English notification used to pin a session to English for 30 days.
 
 ### Known limitations
 

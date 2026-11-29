@@ -71,7 +71,7 @@ bash -n post-install.sh                  # script syntax
 
 ## Versioning rules
 
-This project tracks **one** module version. There is no second copy of it anywhere:
+The project tracks **one** module version, in one place:
 
 | Place         | Field     |
 | ------------- | --------- |
@@ -80,9 +80,16 @@ This project tracks **one** module version. There is no second copy of it anywhe
 Read the current version from that field; this table records *where* a version lives, not what it
 is. Mirroring the number into the README only adds a second place to forget.
 
-`CHANGELOG.md` uses **version headings** (`## 0.1.0 — 2026-11-29`), and each heading owns the
-changes released under that version. A version heading is written once, when the release is cut;
-later work goes under a new heading.
+`CHANGELOG.md` uses **date headings** (`## YYYY-MM-DD`), never version numbers, so it is not a
+version source. The module version and the changelog dates are independent: there is no
+requirement that they line up, and a date may cover several version bumps.
+
+Two kinds of git tag come out of this, and they answer different questions:
+
+| Tag                | Answers                                        | Created when                    |
+| ------------------ | ---------------------------------------------- | ------------------------------- |
+| `plugin@<version>` | "which commit shipped plugin version X"        | `plugin.yaml` version changes   |
+| `vYYYY-MM-DD`      | "what did the repository look like that day"   | a new `## YYYY-MM-DD` entry lands |
 
 ## Mandatory rules
 
@@ -105,82 +112,96 @@ Do not merge a change whose tests do not pass locally.
 Any **new feature or behavior change** MUST:
 
 1. bump `version` in `plugin.yaml`;
-2. add or extend a `## <version> — YYYY-MM-DD` entry in `CHANGELOG.md` using the
+2. add or extend a `## YYYY-MM-DD` entry in `CHANGELOG.md` (today's date) using the
    [Keep a Changelog](https://keepachangelog.com/) sections (`Added`, `Changed`, `Fixed`,
-   `Removed`) — several changes on the same date share one heading.
+   `Removed`) — several changes on the same date share one heading, appended under it.
 
 Pure documentation or refactor changes that do not alter behavior do not require a version bump;
 a CHANGELOG entry is still encouraged when the change is user-visible.
 
-### 2.1 A version tag for every release
+### 2.1 Git tags for module versions
 
-Every version bump MUST also create a git tag `v<version>` (for example `v0.1.0`) on the merge
-commit in `master`, so each published version is addressable:
+Every version bump MUST also create a git tag `plugin@<version>` (for example `plugin@0.1.0`) on
+the merge commit in `master`, so each published module version is addressable by tag:
 
-- The value comes from `plugin.yaml`.
+- The value comes from `plugin.yaml`. Tag only what the change actually touched — here that is
+  always the plugin, so one tag per version bump.
 - **Create the tag on `master` after the PR is merged**, never on the feature branch. Workflow:
   push the feature branch → open the PR → wait for the merge → checkout `master` → pull → tag the
   merge commit → push the tag.
 - If a tag with that name already exists (rebase, re-published same version), replace it: delete
   the old tag and re-create it on the new commit. Tag replacement is allowed; force-pushing
   branches is not.
-- One module means one tag per version. There is no separate module tag
-  (`plugin@<version>`) and no date tag: the changelog heading is the release name, the tag is the
-  pointer.
+- `plugin@<version>` and `vYYYY-MM-DD` (below) are independent: several plugin versions can land
+  on one date, and a version bump may share its date with a docs-only changelog entry.
 
-### 2.2 GitHub releases are required with the tag
+### 2.2 Date tags and their GitHub releases
 
-A version tag without a release is an incomplete release — the changelog entry stays invisible on
-the repository's Releases page. Create both, on `master`, after the merge:
+When a new `## YYYY-MM-DD` entry lands in `CHANGELOG.md`, create a date tag `vYYYY-MM-DD` on the
+merge commit in `master` (matching the heading, e.g. `v2026-11-29`) **and** the GitHub release of
+the same name. The tag marks the repository state at the end of that date's release history; the
+release is what makes the entry readable without cloning.
 
-| Field              | Value                                                              |
-| ------------------ | ------------------------------------------------------------------ |
-| tag                | `v<version>`; it must already exist, which `--verify-tag` enforces |
-| name               | the tag itself, e.g. `v0.1.0`                                      |
-| body               | that version's `CHANGELOG.md` section without its heading, plus the compare link |
-| draft / prerelease | `false`                                                            |
+- **Both are created on `master` after the PR is merged**, not on the feature branch.
+- If a tag for that date already exists, **delete the old tag and create the new one** pointing at
+  the latest merge commit (a date may hold several changes; only the newest tag survives). Re-point
+  the release with it — see [Re-pointing a date tag](#re-pointing-a-date-tag).
+- A date tag without a release is an incomplete release: the entry is invisible from the
+  repository's Releases page and cannot be subscribed to.
 
-```bash
-# notes/v$VERSION.md holds the changelog section for that version, heading removed
-gh release create "v$VERSION" --title "v$VERSION" --notes-file "notes/v$VERSION.md" --verify-tag
-```
+Release fields:
 
-The compare link points at the **previous version that has a tag**, not at the previous changelog
-heading — a compare against a missing tag renders as an error.
-
-```
-**Full Changelog**: https://github.com/shijistar/hermes-card-action-bridge-plugin/compare/v<PREV>...v<CURRENT>
-```
-
-The oldest release has no predecessor: omit the link rather than comparing against the first
-commit, which would list the entire history.
-
-Verify every release afterwards; a wrong `name` or an accidental draft is only visible from the API:
+| Field              | Value                                                                        |
+| ------------------ | ---------------------------------------------------------------------------- |
+| tag                | `vYYYY-MM-DD`; it must already exist, which `--verify-tag` enforces          |
+| name               | the tag itself, e.g. `v2026-11-29`                                            |
+| body               | the date's `CHANGELOG.md` section without its heading, plus the compare link  |
+| draft / prerelease | `false`                                                                       |
 
 ```bash
-gh release view "v$VERSION" --json tagName,name,isDraft,isPrerelease
+# notes/v$DATE.md holds the changelog section for that date, heading removed
+gh release create "v$DATE" --title "v$DATE" --notes-file "notes/v$DATE.md" --verify-tag
+```
+
+The compare link points at the **previous date that has a tag**, not at the previous line of the
+changelog: the changelog can contain dates with no tag, and a compare against a missing tag renders
+as an error.
+
+```
+**Full Changelog**: https://github.com/shijistar/hermes-card-action-bridge-plugin/compare/v<PREV>...v<DATE>
+```
+
+The oldest date tag has no predecessor — omit the link there rather than comparing against the
+first commit, which would list the entire history.
+
+Verify every release after creating it; a wrong `name` or an accidental draft is only visible from
+the API:
+
+```bash
+gh release view "v$DATE" --json tagName,name,isDraft,isPrerelease
 ```
 
 `name` MUST equal the tag, and neither flag may be `true`.
 
-#### Re-pointing a release
+#### Re-pointing a date tag
 
 A re-pointed tag must not leave a stale release behind. Delete the release first —
 `--cleanup-tag=false` keeps the tag alive for the re-point — then recreate both:
 
 ```bash
-gh release delete "v$VERSION" --yes --cleanup-tag=false
-git tag -d "v$VERSION"
-git push origin ":refs/tags/v$VERSION"
-git tag "v$VERSION" <new-commit>
-git push origin "v$VERSION"
-gh release create "v$VERSION" --title "v$VERSION" --notes-file "notes/v$VERSION.md" --verify-tag
+gh release delete "v$DATE" --yes --cleanup-tag=false
+git tag -d "v$DATE"
+git push origin ":refs/tags/v$DATE"
+git tag "v$DATE" <new-commit>
+git push origin "v$DATE"
+gh release create "v$DATE" --title "v$DATE" --notes-file "notes/v$DATE.md" --verify-tag
 ```
 
-If only the notes changed and the tag still points at the right commit, skip the tag steps:
+If only the changelog section changed and the tag still points at the right commit, skip the tag
+steps and update the body in place:
 
 ```bash
-gh release edit "v$VERSION" --notes-file "notes/v$VERSION.md"
+gh release edit "v$DATE" --notes-file "notes/v$DATE.md"
 ```
 
 ### 3. Language: English for docs, code comments, and commits
@@ -208,9 +229,11 @@ Three exceptions, and only these:
   scoped like `fix(handler):`.
 - Push the feature branch and let the maintainer review it before opening a PR. PR titles and
   bodies are English.
-- **Delete the remote branch only after the release lands** — the PR is merged and the version's
-  tag (plus its release) exists on `origin`. While the work is tag-less the branch is the only
-  pointer to it.
+- **Delete the remote branch only after the release lands** — the PR is merged and every tag the
+  merge requires (`plugin@<version>`, plus the date tag and its release when the change adds a
+  `## YYYY-MM-DD` entry) exists on `origin`. Removing it earlier leaves the release half-published
+  if the merge has to be redone, and while the work is tag-less the branch is the only pointer
+  to it.
 
   ```bash
   git push origin --delete "<branch>"   # confirm with: git ls-remote --heads origin "<branch>"
