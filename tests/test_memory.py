@@ -23,6 +23,28 @@ def test_variant_switch_needs_two_samples():
     assert memory.get("s") == "zh-TW"
 
 
+def test_interleaved_non_chinese_sample_keeps_the_candidate():
+    state = FakeState()
+    memory = LanguageMemory(state, clock=lambda: 100.0)
+    memory.observe("s", "zh-CN")
+    memory.observe("s", "zh-HK")
+    memory.observe("s", "en")             # untrusted sample: neither counts nor resets
+    memory.observe("s", "zh-HK")
+    assert memory.get("s") == "zh-HK"
+
+
+def test_interleaved_other_variant_resets_the_candidate():
+    state = FakeState()
+    memory = LanguageMemory(state, clock=lambda: 100.0)
+    memory.observe("s", "zh-CN")
+    memory.observe("s", "zh-HK")
+    memory.observe("s", "zh-TW")          # a different variant replaces the candidate
+    memory.observe("s", "zh-HK")
+    assert memory.get("s") == "zh-CN"
+    memory.observe("s", "zh-HK")          # a second zh-HK in a row does switch
+    assert memory.get("s") == "zh-HK"
+
+
 def test_chinese_to_english_needs_a_fresh_session():
     state = FakeState()
     memory = LanguageMemory(state, clock=lambda: 100.0)
