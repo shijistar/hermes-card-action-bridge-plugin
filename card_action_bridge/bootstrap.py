@@ -57,7 +57,14 @@ def register(ctx) -> None:
             text = _message_text(user_message).strip()
             if not text or fingerprints.matches(text):
                 return None
-            memory.observe(session_id, langdetect.classify(text))
+            lang = langdetect.classify(text)
+            if lang is None:
+                # Chinese with no variant evidence: seed zh-CN only when the session
+                # has no memory yet; once remembered, such a sample must not overwrite it.
+                if langdetect.has_cjk(text) and memory.get(session_id) is None:
+                    memory.observe(session_id, "zh-CN")
+                return None
+            memory.observe(session_id, lang)
         except Exception:
             LOGGER.debug("card-action-bridge: language sampling failed", exc_info=True)
         return None

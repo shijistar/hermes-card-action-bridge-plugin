@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from typing import Any
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -44,8 +45,8 @@ class FakeContext:
         self.replies: list[str] = []
         self.injected: list[str] = []
         self.inject_ok = inject_ok
-        self.commands: dict[str, object] = {}
-        self.hooks: dict[str, object] = {}
+        self.commands: dict[str, Any] = {}
+        self.hooks: dict[str, Any] = {}
 
     def post_message(self, text):
         self.replies.append(text)

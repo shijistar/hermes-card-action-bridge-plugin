@@ -63,6 +63,21 @@ def test_sampler_handles_multimodal_parts(tmp_path):
     assert lang_of(ctx) == "zh-TW"
 
 
+def test_plain_chinese_seeds_simplified(tmp_path):
+    ctx = make(tmp_path)
+    ctx.hooks["pre_llm_call"](user_message="我看过程中这个文件有修改记录，都改了什么？", platform="feishu",
+                              parent_session_id="", session_id="s1")
+    assert lang_of(ctx) == "zh-CN"
+
+
+def test_plain_chinese_does_not_overwrite_remembered_traditional(tmp_path):
+    ctx = make(tmp_path)
+    hook = ctx.hooks["pre_llm_call"]
+    hook(user_message="幫我看一下這個檔案", platform="feishu", parent_session_id="", session_id="s1")
+    hook(user_message="你好，收到", platform="feishu", parent_session_id="", session_id="s1")
+    assert lang_of(ctx) == "zh-TW"
+
+
 def test_sampler_skips_the_plugins_own_injected_prompt(tmp_path):
     """The English prompt we inject must not flip the session back to en."""
     ctx = make(tmp_path)

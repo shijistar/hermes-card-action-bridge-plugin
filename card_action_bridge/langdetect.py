@@ -42,6 +42,10 @@ def is_cjk(ch: str) -> bool:
     )
 
 
+def has_cjk(text: str) -> bool:
+    return any(is_cjk(ch) for ch in (text or "")[:SAMPLE_CHARS])
+
+
 def classify(text: str) -> str | None:
     """Return ``en`` / ``zh-HK`` / ``zh-TW``, or ``None`` when the script says nothing."""
     sample = (text or "")[:SAMPLE_CHARS]
