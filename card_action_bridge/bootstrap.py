@@ -63,3 +63,4 @@ def register(ctx) -> None:
         return None
 
     ctx.register_hook("pre_llm_call", on_pre_llm_call)
+    LOGGER.info("card-action-bridge: /card command and language sampler registered")
