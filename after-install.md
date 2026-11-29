@@ -53,12 +53,13 @@ Re-running is safe: the config copy is skipped, and both `hermes` calls are idem
    `value_key` (default `soul_watch_action`) plus, optionally, `text` and `ts`:
 
    ```json
-   {"soul_watch_action": "check-now", "text": "是，现在检查", "ts": 1795958021}
+   {"soul_watch_action": "check-now", "text": "Yes, check now", "ts": 1795958021}
    ```
 
    - the id selects the `[[actions]]` entry;
    - `text` is the button label — the plugin uses it to seed the reply language on the
-     very first click, before the user has written anything;
+     very first click, before the user has written anything (an English label seeds
+     `en`, a Chinese one seeds `zh-CN`);
    - `ts` (epoch seconds) enables `[security.card_age]`; without it, a configured
      `max_age_seconds` refuses the click.
 3. **Restart the gateway** once so the `pre_llm_call` hook and the command are wired from
