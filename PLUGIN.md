@@ -69,8 +69,10 @@ Hermes stores no per-session language, so the plugin keeps its own:
 - state key `langs` holds `{"lang:session:<id>": {lang, ts, cand, count}}`; the hot
   path reads an in-process dict, writes at most hourly or on change, and trims to
   500 entries / 30 days;
-- switching between Chinese variants needs two consecutive samples; a sample with no
-  Chinese characters never displaces a remembered Chinese language (see below).
+- switching between Chinese variants needs two samples of the same variant with no
+  other Chinese variant in between; samples with no Chinese characters neither count
+  nor reset the candidate, and never displace a remembered Chinese language (see
+  below).
 
 ## Language resolution order
 

@@ -87,11 +87,12 @@ belong to a configured action never write language memory at all.
 4. any traditional-only character (這 說 國 們 …) → `zh-TW`
 5. Chinese without variant evidence → keep the remembered value, else `zh-CN`
 
-Switches between Chinese variants need two consecutive samples (a single quoted
-sentence will not flip the reply language), and a sample with no Chinese characters
-never displaces a remembered Chinese language — English only answers a session that
-has no Chinese sample yet. `CARD_ACTION_BRIDGE_LANGUAGE` overrides everything, per
-process.
+Switches between Chinese variants need two samples of the same variant with no other
+Chinese variant in between (a single quoted sentence will not flip the reply
+language). A sample with no Chinese characters neither counts towards nor resets that
+candidate, and never displaces a remembered Chinese language — English only answers a
+session that has no Chinese sample yet. `CARD_ACTION_BRIDGE_LANGUAGE` overrides
+everything, per process.
 
 Known limits: a Hong Kong user writing formal written Chinese (no Cantonese
 characters) is classified `zh-TW`; Japanese text containing traditional-looking
