@@ -61,6 +61,24 @@ def test_good_allow_hours_accepted():
     assert parsed.ok, parsed.problems
 
 
+def test_blank_allowlist_entry_is_reported_not_dropped():
+    parsed = cfg.parse({"actions": [{"id": "a", "ack": "x"}],
+                        "security": {"user_ids": [" ", "ou_1"]}})
+    assert any("blank entry" in item for item in parsed.problems)
+    assert parsed.security.user_ids == ("ou_1",)
+
+
+def test_all_empty_language_table_is_rejected(caplog):
+    with caplog.at_level("ERROR"):
+        parsed = cfg.parse({"actions": [{"id": "a", "ack": {"en": "  "}}, {"id": "b", "ack": "x"}]})
+    assert [action.id for action in parsed.actions] == ["b"]
+
+
+def test_false_valued_section_is_reported():
+    parsed = cfg.parse({"actions": [{"id": "a", "ack": "x"}], "security": False})
+    assert any("security: must be a table" in item for item in parsed.problems)
+
+
 def test_duplicate_id_rejected():
     parsed = cfg.parse({"actions": [{"id": "a", "ack": "x"}, {"id": "a", "ack": "y"}]})
     assert any("duplicate" in item for item in parsed.problems)

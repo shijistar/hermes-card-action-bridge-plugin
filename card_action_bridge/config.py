@@ -97,6 +97,9 @@ def _text(value: Any, where: str, problems: list[str]) -> Any:
             if not isinstance(item, str):
                 problems.append(f"{where}: language {key!r} must map to a string")
                 continue
+            if not item.strip():
+                problems.append(f"{where}: language {key!r} is empty")
+                continue
             clean[key] = item
         return clean
     problems.append(f"{where}: must be a string or a table of language strings")
@@ -107,7 +110,16 @@ def _str_list(raw: Any, where: str, problems: list[str]) -> tuple[str, ...]:
     if not isinstance(raw, list) or any(not isinstance(item, str) for item in raw):
         problems.append(f"{where}: must be a list of strings")
         return ()
-    return tuple(item.strip() for item in raw if item.strip())
+    values: list[str] = []
+    for item in raw:
+        text = item.strip()
+        if not text:
+            # A blank entry is a typo, and dropping it silently can empty the list
+            # — which turns an identity restriction into "everyone".
+            problems.append(f"{where}: blank entry is not a valid id")
+            continue
+        values.append(text)
+    return tuple(values)
 
 
 def _int(raw: Any, where: str, problems: list[str], default: int) -> int:
@@ -213,19 +225,25 @@ def parse(data: dict[str, Any], path: str = "") -> Config:
         problems.append("plugin.value_key: must be a string")
         value_key = ""
 
-    security_raw = data.get("security") or {}
+    security_raw = data.get("security")
+    if security_raw is None:
+        security_raw = {}
     if not isinstance(security_raw, dict):
         problems.append("security: must be a table")
         security_raw = {}
     _warn_unknown(security_raw, _SECURITY_KEYS, "security")
 
-    schedule_raw = security_raw.get("schedule") or {}
+    schedule_raw = security_raw.get("schedule")
+    if schedule_raw is None:
+        schedule_raw = {}
     if not isinstance(schedule_raw, dict):
         problems.append("security.schedule: must be a table")
         schedule_raw = {}
     _warn_unknown(schedule_raw, _SCHEDULE_KEYS, "security.schedule")
 
-    age_raw = security_raw.get("card_age") or {}
+    age_raw = security_raw.get("card_age")
+    if age_raw is None:
+        age_raw = {}
     if not isinstance(age_raw, dict):
         problems.append("security.card_age: must be a table")
         age_raw = {}
@@ -350,13 +368,24 @@ class ConfigStore:
                 return self._config
             try:
                 config = load(self._path)
-            except (OSError, tomllib.TOMLDecodeError) as exc:
+            except tomllib.TOMLDecodeError as exc:
+                # The content is the problem: cache the stamp so every click does not
+                # re-parse and re-log the same file until it is edited again.
                 LOGGER.error("card-action-bridge config rejected: %s", exc)
                 if self._config is not None and self._config.ok:
                     self._stamp = stamp
                     return self._config
                 self._config = Config(problems=(f"config: {exc}",), path=self._path)
                 self._stamp = stamp
+                return self._config
+            except OSError as exc:
+                # A read failure is not a content problem: keep the live config and
+                # leave the stamp alone so the next click tries again.
+                LOGGER.debug("card-action-bridge config unreadable: %s", exc)
+                if self._config is not None and self._config.ok:
+                    return self._config
+                self._config = Config(problems=(f"config: {exc}",), path=self._path)
+                self._stamp = None
                 return self._config
             if config.problems:
                 for problem in config.problems:

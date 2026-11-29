@@ -32,22 +32,11 @@ cd ~/.hermes/plugins/card-action-bridge      # or <profile>/plugins/card-action-
 ./post-install.sh
 ```
 
-Local development (symlink, so edits are live after a restart):
-
-```bash
-git clone https://github.com/shijistar/hermes-card-action-bridge-plugin
-ln -s "$PWD/hermes-card-action-bridge-plugin" ~/.hermes/profiles/<profile>/plugins/card-action-bridge
-./post-install.sh --profile <profile>
-```
-
 `post-install.sh` is idempotent: it copies `config.example.toml` to `config.toml`
 only when that file is missing, enables the plugin through the official
 `plugins enable` path (which also clears a stale `plugins.disabled` entry), and
 grants `allow_gateway_injection` — the capability that lets a plugin start a turn.
 It does **not** edit your `config.toml` afterwards.
-
-`plugins install` and a symlink occupy the same slot and are mutually exclusive:
-remove one before creating the other.
 
 ## Configure
 
@@ -99,8 +88,10 @@ belong to a configured action never write language memory at all.
 5. Chinese without variant evidence → keep the remembered value, else `zh-CN`
 
 Switches between Chinese variants need two consecutive samples (a single quoted
-sentence will not flip the UI); a switch between English and Chinese applies at
-once. `CARD_ACTION_BRIDGE_LANGUAGE` overrides everything, per process.
+sentence will not flip the reply language), and a sample with no Chinese characters
+never displaces a remembered Chinese language — English only answers a session that
+has no Chinese sample yet. `CARD_ACTION_BRIDGE_LANGUAGE` overrides everything, per
+process.
 
 Known limits: a Hong Kong user writing formal written Chinese (no Cantonese
 characters) is classified `zh-TW`; Japanese text containing traditional-looking

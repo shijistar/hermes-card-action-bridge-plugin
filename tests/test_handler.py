@@ -32,7 +32,20 @@ dedupe_seconds = 600
 """
 
 
-def build(tmp_path, **kwargs):
+FIXED_NOW = 1_800_000_000.0  # a stable instant: no test may depend on the wall clock
+
+
+def _window_hours(start_offset: float, end_offset: float) -> str:
+    """A ``HH:MM-HH:MM`` window relative to the fixed clock, in host-local time."""
+    from datetime import datetime, timedelta
+
+    base = datetime.fromtimestamp(FIXED_NOW).astimezone()
+    start = (base + timedelta(hours=start_offset)).strftime("%H:%M")
+    end = (base + timedelta(hours=end_offset)).strftime("%H:%M")
+    return f'"{start}-{end}"'
+
+
+def build(tmp_path, *, now=FIXED_NOW, **kwargs):
     values = dict(enabled="true", rate="20", chat_types='"dm", "group"', max_age="0", ts_key="ts",
                   hours='""', outside="reject")
     values.update(kwargs)
@@ -41,7 +54,7 @@ def build(tmp_path, **kwargs):
     ctx = FakeContext(inject_ok=kwargs.pop("inject_ok", True) if "inject_ok" in kwargs else True)
     store = ConfigStore(str(path))
     memory = LanguageMemory(ctx.state)
-    handler = Handler(ctx, store, memory, InjectionFingerprints())
+    handler = Handler(ctx, store, memory, InjectionFingerprints(), clock=lambda: now)
     return handler, ctx, memory
 
 
@@ -146,13 +159,13 @@ def test_rate_limit(tmp_path):
 
 
 def test_outside_hours_silent_stays_quiet(tmp_path):
-    handler, ctx, _ = build(tmp_path, hours='"00:00-00:01"', outside="silent")
+    handler, ctx, _ = build(tmp_path, hours=_window_hours(2, 3), outside="silent")
     click(handler)
     assert ctx.replies == [] and ctx.injected == []
 
 
 def test_outside_hours_reject_replies(tmp_path):
-    handler, ctx, _ = build(tmp_path, hours='"00:00-00:01"', outside="reject")
+    handler, ctx, _ = build(tmp_path, hours=_window_hours(2, 3), outside="reject")
     click(handler)
     assert ctx.replies and "time window" in ctx.replies[0]
 

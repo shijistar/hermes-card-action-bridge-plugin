@@ -56,6 +56,10 @@ class LanguageMemory:
             key = _entry_key(session_id)
             now = self._clock()
             entry = entries.get(key)
+            if entry is not None and now - float(entry.get("ts", 0)) > TTL_SECONDS:
+                # An expired entry must not seed the debounce counters of a new sample.
+                entries.pop(key, None)
+                entry = None
             changed = False
             if entry is None:
                 entries[key] = {"lang": lang, "ts": now, "cand": "", "count": 0}

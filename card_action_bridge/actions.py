@@ -52,22 +52,26 @@ class DedupeStore:
         self._lock = threading.Lock()
         self._slots: dict[tuple[str, str], _Slot] = {}
 
-    def claim(self, chat_id: str, action_id: str, window: float) -> bool:
-        """Reserve the slot. ``False`` means a click is already in flight/recent."""
-        if window <= 0:
-            return True
+    def claim(self, chat_id: str, action_id: str, window: float) -> float | None:
+        """Reserve the slot and return its token; ``None`` means a click is in flight."""
         now = self._clock()
+        if window <= 0:
+            return now  # dedupe off: still hand out a token so release stays a no-op
         with self._lock:
             self._purge(now)
             slot = self._slots.get((chat_id, action_id))
             if slot is not None and now - slot.stamp < window:
-                return False
+                return None
             self._slots[(chat_id, action_id)] = _Slot(stamp=now, expires=now + window)
-            return True
+            return now
 
-    def release(self, chat_id: str, action_id: str) -> None:
+    def release(self, chat_id: str, action_id: str, token: float) -> None:
+        """Free the slot only when *token* still owns it (it may have expired and been
+        re-claimed by a newer click)."""
         with self._lock:
-            self._slots.pop((chat_id, action_id), None)
+            slot = self._slots.get((chat_id, action_id))
+            if slot is not None and slot.stamp == token:
+                self._slots.pop((chat_id, action_id), None)
 
     def _purge(self, now: float) -> None:
         # Per-slot expiry: a long dedupe_seconds must not be silently capped at an hour.

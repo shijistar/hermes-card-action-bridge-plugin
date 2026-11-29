@@ -5,6 +5,7 @@ returns ``None`` (pass) or a message key describing the refusal.
 """
 from __future__ import annotations
 
+import math
 import re
 from datetime import datetime, time
 from typing import Any, Iterable
@@ -29,9 +30,12 @@ def in_window(windows: str, tz: str, now: datetime) -> bool:
     try:
         from zoneinfo import ZoneInfo
 
-        moment = now.astimezone(ZoneInfo(tz)) if tz else now
+        # An empty timezone means "the host's timezone" (config.example.toml), and a
+        # zone that cannot be loaded must fall back to the same place — not to UTC,
+        # which is how `now` arrives from the handler.
+        moment = now.astimezone(ZoneInfo(tz)) if tz else now.astimezone()
     except Exception:  # unknown tz or missing tzdata: fall back to system time
-        moment = now
+        moment = now.astimezone()
     current = moment.time().replace(tzinfo=None)
     for chunk in windows.split(","):
         match = _WINDOW.match(chunk)
@@ -83,6 +87,8 @@ def check_age(security: Security, payload: dict[str, Any], now_ts: float) -> str
     try:
         issued = float(raw)
     except (TypeError, ValueError):
+        return "bridge.card_no_ts"
+    if not math.isfinite(issued):  # NaN/inf make every comparison below false
         return "bridge.card_no_ts"
     if issued > now_ts + 300:  # clock skew guard: a far-future stamp is not trustworthy
         return "bridge.card_expired"

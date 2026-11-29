@@ -256,9 +256,10 @@ This plugin decides whether a click may start an agent turn. Keep these invarian
 5. **The allowlists cannot be bypassed by button payloads.** Deny lists win over allow lists;
    `chat_types` and `empty_allowlist` are evaluated only from the click's `source`, never from the
    card's JSON.
-6. **Fail closed.** An empty chat type is treated as `group`, an unreadable config refuses the
-   click, a malformed `allow_hours`/`timezone` is rejected at load time instead of silently
-   widening the window.
+6. **Fail closed.** An empty chat type is treated as `group`; a config that cannot be read at
+   load refuses the click, while a reload that cannot be read keeps the live config (see
+   `PLUGIN.md` › Config validation for the three tiers); a malformed `allow_hours`/`timezone` is
+   rejected at load time instead of silently widening the window.
 7. **Every refusal is visible** unless the config explicitly asks for silence
    (`outside_hours = "silent"`, or an action id that is not ours). "Nothing happened" is the bug
    this project exists to fix.

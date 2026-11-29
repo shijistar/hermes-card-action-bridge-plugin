@@ -86,9 +86,15 @@ remembered session value → button-label seed (only when the label is non-empty
 ## Config validation
 
 `config.py` collects **all** problems instead of failing on the first one, so a
-single restart (or a single click) reports everything. A broken edit keeps the last
-good configuration live, and a config that never loaded refuses clicks with
-`not_configured` instead of silently accepting them.
+single click reports everything at once. What happens to a bad config depends on why
+it is bad:
+
+| Situation | Behaviour |
+| --- | --- |
+| file unreadable (transient: atomic save, network mount) | keep the live config and retry on the next click |
+| TOML syntax error | keep the live config, log the error; the file is re-read after the next edit |
+| parses but fails validation (bad value, blank id, malformed window) | the click is refused with `not_configured`, every problem is logged — an edit that did not validate must not stay silently half-applied |
+| never loaded successfully | clicks are refused with `not_configured` |
 
 ## Tests
 

@@ -1,3 +1,5 @@
-"""Card action bridge: turn Feishu card button clicks into session turns."""
+"""Card action bridge: turn Feishu card button clicks into session turns.
 
-__all__ = ["register"]
+The plugin entry point is :func:`register` in the repository-root ``__init__.py``;
+this subpackage exports modules, not names.
+"""

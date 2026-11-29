@@ -11,8 +11,10 @@ PLUGIN_NAME="card-action-bridge"
 HERMES_HOME="${HERMES_HOME:-$HOME/.hermes}"
 # Called from inside a Hermes profile, HERMES_HOME already points at
 # ~/.hermes/profiles/<name>; walk back to the Hermes root so the profile path is
-# not doubled (.../profiles/coder/profiles/coder/...).
-if [ -f "$HERMES_HOME/config.yaml" ] && [ ! -d "$HERMES_HOME/profiles" ]; then
+# not doubled (.../profiles/coder/profiles/coder/...). The parent must literally be
+# "profiles": a default home (~/.hermes) has a config.yaml and no profiles/ until a
+# named profile exists, and walking up from there would land in $HOME.
+if [ -f "$HERMES_HOME/config.yaml" ] && [ "$(basename "$(dirname "$HERMES_HOME")")" = "profiles" ]; then
   HERMES_HOME="$(dirname "$(dirname "$HERMES_HOME")")"
 fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

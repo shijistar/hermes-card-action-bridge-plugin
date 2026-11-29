@@ -107,7 +107,7 @@ class Handler:
         chat_id = getattr(source, "chat_id", "") or ""
         chat_type = getattr(source, "chat_type", "") or ""
         user_ids = [getattr(source, "user_id", None), getattr(source, "user_id_alt", None)]
-        claimed: tuple[str, str] | None = None
+        claimed: tuple[str, str, float] | None = None
         lang = "en"
         try:
             parsed = parse_args(raw_args)
@@ -165,11 +165,12 @@ class Handler:
                 self._reply(i18n.t("bridge.rate_limited", lang))
                 return None
 
-            if not self._dedupe.claim(chat_id or "-", action.id, action.dedupe_seconds):
+            token = self._dedupe.claim(chat_id or "-", action.id, action.dedupe_seconds)
+            if token is None:
                 LOGGER.info("card-action-bridge: %s already in flight in chat=%s", action.id, chat_id)
                 self._reply(i18n.t("bridge.in_progress", lang))
                 return None
-            claimed = (chat_id or "-", action.id)
+            claimed = (chat_id or "-", action.id, token)
 
             prompt = i18n.resolve_text(action.prompt, lang)
             if prompt:

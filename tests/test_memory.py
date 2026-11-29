@@ -32,6 +32,17 @@ def test_chinese_to_english_needs_a_fresh_session():
     assert memory.get("s") == "zh-CN"
 
 
+def test_expired_entry_does_not_carry_its_debounce_state():
+    state = FakeState()
+    clock = [100.0]
+    memory = LanguageMemory(state, clock=lambda: clock[0])
+    memory.observe("s", "zh-CN")
+    memory.observe("s", "zh-TW")          # candidate, one sample
+    clock[0] += 31 * 24 * 3600            # past the 30-day TTL
+    memory.observe("s", "zh-TW")          # a fresh first sample, not a second one
+    assert memory.get("s") == "zh-TW"
+
+
 def test_english_to_chinese_is_immediate():
     state = FakeState()
     memory = LanguageMemory(state, clock=lambda: 100.0)

@@ -48,6 +48,18 @@ First release.
 - A refused `/card` registration (built-in shadowing) is logged as a warning instead
   of claiming success, and the declared `pre_llm_call` hook is wired regardless.
 - Error replies follow the resolved language, and a dropped reply is logged.
+- An empty `timezone` (and an unknown one) now evaluates `allow_hours` in the host's
+  timezone instead of UTC.
+- A blank allowlist entry is reported as a configuration error instead of being
+  dropped, which could silently empty the list and widen access.
+- A language table whose entries are all empty is rejected, a non-table section such
+  as `security = false` is reported instead of ignored, and a non-finite `ts` is
+  refused.
+- A config that becomes unreadable mid-life is retried on the next click instead of
+  staying stale until the file is edited again.
+- A dedupe slot is released only by the click that claimed it.
+- Expired language memory no longer seeds the debounce counters of a new sample.
+- `post-install.sh` no longer mistakes a default Hermes home for a profile home.
 
 ### Known limitations
 

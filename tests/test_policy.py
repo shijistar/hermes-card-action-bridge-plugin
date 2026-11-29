@@ -38,7 +38,27 @@ def test_empty_allowlist_modes():
     assert check_allowlist(_sec(empty_allowlist="allow"), "oc_1", "dm", ["u"]) is None
 
 
-def test_window_inside_daytime():
+def test_empty_timezone_means_host_local_time():
+    utc = datetime.fromtimestamp(1_800_000_000.0, tz=timezone.utc)
+    local = utc.astimezone()
+    window = f"{local:%H:%M}-{local:%H:%M}"
+    assert in_window(window, "", utc) is True
+
+
+def test_unknown_timezone_falls_back_to_host_local_time():
+    utc = datetime.fromtimestamp(1_800_000_000.0, tz=timezone.utc)
+    local = utc.astimezone()
+    window = f"{local:%H:%M}-{local:%H:%M}"
+    assert in_window(window, "Not/AZone", utc) is True
+
+
+def test_non_finite_timestamp_is_refused():
+    security = _sec(ts_key="ts", max_age_seconds=60)
+    assert check_age(security, {"ts": "NaN"}, 1_800_000_000.0) == "bridge.card_no_ts"
+    assert check_age(security, {"ts": "inf"}, 1_800_000_000.0) == "bridge.card_no_ts"
+
+
+def test_window_outside_daytime():
     now = datetime(2026, 1, 1, 3, 0, tzinfo=timezone.utc)  # 11:00 in Shanghai
     assert in_window("09:00-18:00", "Asia/Shanghai", now) is True
     assert in_window("12:00-18:00", "Asia/Shanghai", now) is False
