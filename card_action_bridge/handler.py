@@ -7,7 +7,7 @@ import os
 import time
 from typing import Any
 
-from . import i18n
+from . import i18n, langdetect
 from .actions import DedupeStore, RateLimiter, candidate_ids
 from .config import Config, ConfigStore
 from .memory import InjectionFingerprints, LanguageMemory
@@ -59,13 +59,25 @@ class Handler:
         self._rate = RateLimiter(clock=clock)
 
     # -- language -----------------------------------------------------------
-    def language(self, config: Config, session_id: str) -> str:
+    def language(self, config: Config, session_id: str, payload: dict[str, Any] | None = None) -> str:
         override = (os.environ.get(LANGUAGE_ENV) or "").strip()
         if override in VALID_LANGUAGES:
             return override
         if config.language in VALID_LANGUAGES:
             return config.language
-        return self._memory.get(session_id) or "en"
+        remembered = self._memory.get(session_id)
+        if remembered:
+            return remembered
+        # Nothing sampled yet (fresh session, or the first click after install).
+        # The button carries a label written by whoever sent the card; use it as a
+        # one-off seed so the very first reply is not needlessly English.
+        seed = langdetect.classify(str((payload or {}).get("text") or ""))
+        if seed is None and langdetect.has_cjk(str((payload or {}).get("text") or "")):
+            seed = "zh-CN"
+        if seed:
+            self._memory.observe(session_id, seed)
+            return seed
+        return "en"
 
     def _reply(self, text: str) -> bool:
         if not text:
@@ -93,7 +105,7 @@ class Handler:
             tag, payload = parsed
 
             config = self._store.get()
-            lang = self.language(config, session_id)
+            lang = self.language(config, session_id, payload)
             if not config.ok:
                 LOGGER.error("card-action-bridge: refusing click, config problems: %s", "; ".join(config.problems))
                 self._reply(i18n.t("bridge.not_configured", lang))

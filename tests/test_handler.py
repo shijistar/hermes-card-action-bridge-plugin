@@ -59,6 +59,20 @@ def test_chinese_session_uses_chinese_text(tmp_path):
     assert ctx.replies == ["正在处理…"]
 
 
+def test_first_click_seeds_language_from_the_button_label(tmp_path):
+    handler, ctx, _ = build(tmp_path)
+    click(handler, payload='{"soul_watch_action": "check-now", "text": "是，现在检查"}')
+    assert ctx.replies == ["正在处理…"]
+    assert ctx.injected == ["执行检查"]
+
+
+def test_button_label_does_not_override_remembered_language(tmp_path):
+    handler, ctx, memory = build(tmp_path)
+    memory.observe("s1", "en")
+    click(handler, payload='{"soul_watch_action": "check-now", "text": "是，现在检查"}')
+    assert ctx.replies == ["Working on it..."]
+
+
 def test_disabled_plugin_replies_and_does_not_inject(tmp_path):
     handler, ctx, _ = build(tmp_path, enabled="false")
     click(handler)
