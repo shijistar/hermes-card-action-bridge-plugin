@@ -54,6 +54,19 @@ def test_persistence_and_reload():
     assert reborn.get("s1") == "zh-TW"
 
 
+def test_lru_trims_to_max_entries():
+    from card_action_bridge.memory import MAX_ENTRIES
+
+    state = FakeState()
+    clock = [100.0]
+    memory = LanguageMemory(state, clock=lambda: clock[0])
+    for index in range(MAX_ENTRIES + 5):
+        clock[0] += 1
+        memory.observe(f"s{index}", "zh-CN")
+    assert len(state.data["langs"]) <= MAX_ENTRIES
+    assert f"lang:session:s0" not in state.data["langs"]
+
+
 def test_ttl_expiry():
     state = FakeState()
     clock = [100.0]

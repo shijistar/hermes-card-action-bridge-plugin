@@ -9,6 +9,12 @@ set -euo pipefail
 
 PLUGIN_NAME="card-action-bridge"
 HERMES_HOME="${HERMES_HOME:-$HOME/.hermes}"
+# Called from inside a Hermes profile, HERMES_HOME already points at
+# ~/.hermes/profiles/<name>; walk back to the Hermes root so the profile path is
+# not doubled (…/profiles/coder/profiles/coder/…).
+if [ -f "$HERMES_HOME/config.yaml" ] && [ ! -d "$HERMES_HOME/profiles" ]; then
+  HERMES_HOME="$(dirname "$(dirname "$HERMES_HOME")")"
+fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROFILE=""
 

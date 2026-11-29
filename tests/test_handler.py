@@ -16,6 +16,10 @@ value_key = "soul_watch_action"
 chat_types = [{chat_types}]
 empty_allowlist = "allow"
 
+[security.schedule]
+allow_hours = {hours}
+outside_hours = "{outside}"
+
 [security.card_age]
 max_age_seconds = {max_age}
 ts_key = "{ts_key}"
@@ -29,7 +33,8 @@ dedupe_seconds = 600
 
 
 def build(tmp_path, **kwargs):
-    values = dict(enabled="true", rate="20", chat_types='"dm", "group"', max_age="0", ts_key="ts")
+    values = dict(enabled="true", rate="20", chat_types='"dm", "group"', max_age="0", ts_key="ts",
+                  hours='""', outside="reject")
     values.update(kwargs)
     path = tmp_path / "config.toml"
     path.write_text(TEMPLATE.format(**values), encoding="utf-8")
@@ -138,6 +143,27 @@ def test_rate_limit(tmp_path):
     click(handler)
     click(handler, payload='{"soul_watch_action": "check-now", "x": "1"}')
     assert any("Too many triggers" in text for text in ctx.replies)
+
+
+def test_outside_hours_silent_stays_quiet(tmp_path):
+    handler, ctx, _ = build(tmp_path, hours='"00:00-00:01"', outside="silent")
+    click(handler)
+    assert ctx.replies == [] and ctx.injected == []
+
+
+def test_outside_hours_reject_replies(tmp_path):
+    handler, ctx, _ = build(tmp_path, hours='"00:00-00:01"', outside="reject")
+    click(handler)
+    assert ctx.replies and "time window" in ctx.replies[0]
+
+
+def test_env_override_wins(tmp_path, monkeypatch):
+    handler, ctx, memory = build(tmp_path)
+    memory.observe("s1", "zh-CN")
+    monkeypatch.setenv("CARD_ACTION_BRIDGE_LANGUAGE", "zh-TW")
+    click(handler)
+    # zh-TW has no entry in this fixture, so it falls back to zh-CN before en.
+    assert ctx.injected == ["执行检查"] and ctx.replies == ["正在处理…"]
 
 
 def test_card_age_expired_and_missing(tmp_path):
