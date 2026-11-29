@@ -32,6 +32,18 @@ def test_chinese_to_english_needs_a_fresh_session():
     assert memory.get("s") == "zh-CN"
 
 
+def test_expired_entry_is_forgotten_before_the_next_sample():
+    state = FakeState()
+    clock = [100.0]
+    memory = LanguageMemory(state, clock=lambda: clock[0])
+    memory.observe("s", "zh-CN")
+    clock[0] += 31 * 24 * 3600            # past the 30-day TTL
+    # A non-Chinese sample can only be recorded when the old entry is really gone;
+    # keeping it would leave zh-CN in place, which is what the bug did.
+    memory.observe("s", "en")
+    assert memory.get("s") == "en"
+
+
 def test_expired_entry_does_not_carry_its_debounce_state():
     state = FakeState()
     clock = [100.0]

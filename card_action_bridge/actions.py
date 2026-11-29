@@ -42,6 +42,7 @@ def candidate_ids(payload: dict[str, Any], value_key: str) -> Iterator[str]:
 class _Slot:
     stamp: float
     expires: float
+    token: int = 0
 
 
 class DedupeStore:
@@ -51,26 +52,33 @@ class DedupeStore:
         self._clock = clock
         self._lock = threading.Lock()
         self._slots: dict[tuple[str, str], _Slot] = {}
+        self._token = 0
 
-    def claim(self, chat_id: str, action_id: str, window: float) -> float | None:
-        """Reserve the slot and return its token; ``None`` means a click is in flight."""
+    def claim(self, chat_id: str, action_id: str, window: float) -> int | None:
+        """Reserve the slot and return a unique token; ``None`` means one is in flight.
+
+        The token is a counter, not the clock: the wall clock can step backwards (NTP)
+        and hand the same value to two different claims.
+        """
         now = self._clock()
         if window <= 0:
-            return now  # dedupe off: still hand out a token so release stays a no-op
+            return 0  # dedupe off: a token that never matches a stored slot
         with self._lock:
             self._purge(now)
             slot = self._slots.get((chat_id, action_id))
             if slot is not None and now - slot.stamp < window:
                 return None
-            self._slots[(chat_id, action_id)] = _Slot(stamp=now, expires=now + window)
-            return now
+            self._token += 1
+            self._slots[(chat_id, action_id)] = _Slot(stamp=now, token=self._token,
+                                                     expires=now + window)
+            return self._token
 
-    def release(self, chat_id: str, action_id: str, token: float) -> None:
+    def release(self, chat_id: str, action_id: str, token: int) -> None:
         """Free the slot only when *token* still owns it (it may have expired and been
         re-claimed by a newer click)."""
         with self._lock:
             slot = self._slots.get((chat_id, action_id))
-            if slot is not None and slot.stamp == token:
+            if slot is not None and slot.token == token:
                 self._slots.pop((chat_id, action_id), None)
 
     def _purge(self, now: float) -> None:

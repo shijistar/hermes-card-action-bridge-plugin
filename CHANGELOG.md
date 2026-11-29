@@ -60,6 +60,10 @@ First release.
 - A dedupe slot is released only by the click that claimed it.
 - Expired language memory no longer seeds the debounce counters of a new sample.
 - `post-install.sh` no longer mistakes a default Hermes home for a profile home.
+- Dedupe ownership tokens are unique per claim, so a wall clock that steps backwards
+  can no longer let a stale click free a newer click's slot.
+- A false-valued `plugin` or `actions` key is reported as a type error instead of
+  being folded into an empty default.
 
 ### Known limitations
 

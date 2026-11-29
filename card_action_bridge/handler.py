@@ -107,7 +107,7 @@ class Handler:
         chat_id = getattr(source, "chat_id", "") or ""
         chat_type = getattr(source, "chat_type", "") or ""
         user_ids = [getattr(source, "user_id", None), getattr(source, "user_id_alt", None)]
-        claimed: tuple[str, str, float] | None = None
+        claimed: tuple[str, str, int] | None = None
         lang = "en"
         try:
             parsed = parse_args(raw_args)

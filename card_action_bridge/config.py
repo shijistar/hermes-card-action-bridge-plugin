@@ -204,7 +204,9 @@ def parse(data: dict[str, Any], path: str = "") -> Config:
     problems: list[str] = []
     _warn_unknown(data, _TOP_LEVEL, "config")
 
-    plugin = data.get("plugin") or {}
+    plugin = data.get("plugin")
+    if plugin is None:
+        plugin = {}
     if not isinstance(plugin, dict):
         problems.append("plugin: must be a table")
         plugin = {}
@@ -279,7 +281,9 @@ def parse(data: dict[str, Any], path: str = "") -> Config:
         problems.append("security.card_age.ts_key: must be a string")
         ts_key = "ts"
 
-    actions_raw = data.get("actions") or []
+    actions_raw = data.get("actions")
+    if actions_raw is None:
+        actions_raw = []
     if not isinstance(actions_raw, list):
         problems.append("actions: must be an array of tables ([[actions]])")
         actions_raw = []

@@ -74,6 +74,12 @@ def test_all_empty_language_table_is_rejected(caplog):
     assert [action.id for action in parsed.actions] == ["b"]
 
 
+def test_false_valued_plugin_and_actions_are_reported():
+    parsed = cfg.parse({"plugin": False, "actions": False})
+    assert any("plugin: must be a table" in item for item in parsed.problems)
+    assert any("actions: must be an array of tables" in item for item in parsed.problems)
+
+
 def test_false_valued_section_is_reported():
     parsed = cfg.parse({"actions": [{"id": "a", "ack": "x"}], "security": False})
     assert any("security: must be a table" in item for item in parsed.problems)

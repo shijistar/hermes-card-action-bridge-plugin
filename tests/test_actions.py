@@ -52,6 +52,19 @@ def test_release_from_a_stale_click_does_not_free_the_new_claim():
     assert store.claim("oc", "a", 10) is None
 
 
+def test_tokens_stay_unique_when_the_clock_repeats():
+    clock = [100.0]
+    store = DedupeStore(clock=lambda: clock[0])
+    first = store.claim("oc", "a", 10)
+    clock[0] = 111.0
+    second = store.claim("oc", "a", 10)   # expires, then a new owner
+    store.release("oc", "a", second)
+    clock[0] = 100.0                      # the wall clock steps back (NTP)
+    third = store.claim("oc", "a", 10)
+    store.release("oc", "a", first)       # a stale click must not free the new slot
+    assert store.claim("oc", "a", 10) is None
+
+
 def test_dedupe_zero_window_never_blocks():
     store = DedupeStore(clock=lambda: 1.0)
     assert store.claim("oc", "a", 0) is not None
