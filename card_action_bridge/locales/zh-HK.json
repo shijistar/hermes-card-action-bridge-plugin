@@ -1,0 +1,12 @@
+{
+  "bridge.disabled": "外掛已安裝但未啟用。請將 config.toml 內的 [plugin] enabled 改為 true。",
+  "bridge.not_configured": "外掛設定有誤，請檢查 config.toml 同閘道日誌。",
+  "bridge.denied": "呢個對話或者呢個帳號唔可以用呢個按鈕。",
+  "bridge.rate_limited": "最近一個鐘觸發得太密，請遲啲再撳。",
+  "bridge.outside_hours": "呢個按鈕只可以喺設定嘅時段內使用。",
+  "bridge.card_expired": "張卡過咗期，請用新啲嗰張。",
+  "bridge.card_no_ts": "張卡冇時間戳，確認唔到時效。",
+  "bridge.in_progress": "呢次撳掣處理緊，請等一陣。",
+  "bridge.inject_failed": "撳掣開唔到對話。請先喺呢個對話send一條訊息，再撳多次。",
+  "bridge.error": "處理呢次撳掣時出錯，請睇閘道日誌。"
+}

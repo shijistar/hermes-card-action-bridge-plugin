@@ -1,0 +1,8 @@
+name: card-action-bridge
+version: 0.1.0
+description: 'Turn Feishu interactive card button clicks into replies and session turns (configurable actions, allowlists, schedules).'
+provides_hooks:
+  - pre_llm_call
+platforms:
+  - linux
+  - macos

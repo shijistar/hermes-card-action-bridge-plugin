@@ -1,0 +1,12 @@
+{
+  "bridge.disabled": "card-action-bridge is installed but not enabled yet. Set [plugin] enabled = true in config.toml.",
+  "bridge.not_configured": "card-action-bridge is not configured correctly. Check config.toml and the gateway log.",
+  "bridge.denied": "This button is not allowed in this chat for this account.",
+  "bridge.rate_limited": "Too many triggers in the last hour. Please wait before clicking again.",
+  "bridge.outside_hours": "This button only works inside the configured time window.",
+  "bridge.card_expired": "This card has expired. Please use a newer one.",
+  "bridge.card_no_ts": "This card carries no timestamp, so its freshness cannot be verified.",
+  "bridge.in_progress": "Already handling this click. Please wait for it to finish.",
+  "bridge.inject_failed": "Could not start a turn from this click. Send one message in this chat first, then click again.",
+  "bridge.error": "Something went wrong while handling this click. Check the gateway log."
+}

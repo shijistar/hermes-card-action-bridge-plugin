@@ -1,0 +1,119 @@
+# card-action-bridge — example configuration (safe defaults).
+#
+# Copy this file to config.toml next to it (the install script does that for you),
+# then edit. config.toml is git-ignored: it holds your chat ids and button texts.
+# The plugin re-reads the file on every click when it changed, so edits apply
+# without restarting the gateway.
+
+[plugin]
+
+# Master switch. false = every card click is answered with "not enabled yet".
+# Installed plugins start disabled on purpose: enable only after the allowlists
+# below are set the way you want them.
+enabled = false
+
+# Language of the plugin's own replies:
+#   en | zh-CN | zh-TW | zh-HK  -> always this language
+#   auto                        -> the language the user actually writes in,
+#                                  sampled from their recent messages in the same
+#                                  session. Independent of the Hermes UI language.
+#                                  Falls back to en when nothing is known yet.
+language = "auto"
+
+# Maximum triggers per chat per rolling hour (0 = unlimited).
+# Applies before the per-action dedupe window; both can refuse a click.
+max_per_hour = 20
+
+# Field in the button value that carries the action id, e.g. "soul_watch_action"
+# for {"soul_watch_action": "check-now"}.
+# Leave empty to match actions[].id against every string value in the payload
+# (first match in sorted key order wins) — handy for cards you do not control.
+value_key = ""
+
+[security]
+
+# Chat allowlist (Feishu chat_id, e.g. oc_...). Empty = not restricted.
+# Restricting by chat is the broadest knob: everyone in that chat can click.
+chat_ids = []
+
+# Identity allowlist: user_id (tenant id, e.g. d8ccd3g8) or union_id (on_...).
+# Any single match passes. open_id (ou_...) only equals user_id when the app
+# cannot see tenant ids; matching accepts all three forms.
+# Empty = not restricted.
+user_ids = []
+
+# Deny lists win over the allow lists above.
+deny_chat_ids = []
+deny_user_ids = []
+
+# Chat types this plugin may answer in: dm | group.
+# Keep ["dm"] for anything personal; add "group" only together with user_ids.
+chat_types = ["dm"]
+
+# What to do when both chat_ids and user_ids are empty:
+#   refuse = answer with a configuration hint and do nothing (recommended)
+#   allow  = accept every click that passes chat_types (convenient locally,
+#            dangerous in groups: anyone who sees the card can start a billed turn)
+empty_allowlist = "refuse"
+
+[security.schedule]
+
+# Allowed local time ranges, comma separated, e.g. "09:00-23:00" or
+# "09:00-12:00,14:00-18:00". A range may cross midnight ("22:00-02:00").
+# Empty = always allowed.
+allow_hours = ""
+
+# Timezone used to evaluate allow_hours, e.g. "Asia/Shanghai".
+# Empty = the host's timezone.
+timezone = "Asia/Shanghai"
+
+# Click outside the window:
+#   reject = reply with a short explanation and do nothing
+#   silent = do nothing and stay quiet (logged at info level)
+outside_hours = "reject"
+
+[security.card_age]
+
+# Reject cards older than this many seconds (0 = no age limit).
+# When > 0, a card WITHOUT a timestamp is rejected too: its age cannot be checked.
+max_age_seconds = 900
+
+# Field in the button value that carries the send time (unix seconds), e.g.
+# {"soul_watch_action": "check-now", "ts": 1798765432}.
+# Empty = the age check is disabled entirely, even when max_age_seconds > 0.
+ts_key = "ts"
+
+# One [[actions]] block per button. At least one action is required; buttons on
+# someone else's cards simply do not match and are ignored.
+[[actions]]
+
+# Stable identifier, matched against the button value.
+id = "check-now"
+
+# Set to false to keep the action configured but ignore its clicks silently.
+enabled = true
+
+# --- ack / prompt: two forms, pick one per field ---------------------------
+#
+# Form 1 — literal string, used verbatim whatever the language is:
+#     ack = "Working on it..."
+#
+# Form 2 — inline table keyed by language (recommended when language = "auto"):
+#     ack = { en = "Working on it...", "zh-CN" = "正在处理…" }
+# Missing languages fall back along zh-HK -> zh-TW -> zh-CN -> en, then to en,
+# then to the first key in sorted order. Only these four keys are allowed:
+# en, zh-CN, zh-TW, zh-HK (keys with a hyphen must stay quoted). A multi-language
+# table must be written on ONE line — that is a TOML rule, not a plugin one.
+#
+# ack = the short reply posted back to the chat. Empty = no acknowledgement.
+ack = { en = "Working on it...", "zh-CN" = "正在处理…", "zh-TW" = "正在處理…", "zh-HK" = "正在處理…" }
+
+# prompt = the text injected into the session as a user turn, which is what makes
+# the agent actually run (a click alone cannot start a turn). Same two forms; the
+# resolved text for the current language is what the agent receives.
+# Empty = acknowledge only, never start a turn (useful for "ok"-only buttons).
+prompt = { en = "Run the SOUL consistency check now and report the result in this chat.", "zh-CN" = "现在执行 SOUL 一致性检查，并在本会话汇报结果。", "zh-TW" = "現在執行 SOUL 一致性檢查，並在本會話回報結果。" }
+
+# Per-action dedupe window in seconds, per chat. A second click inside the window
+# is answered with "already handling this click". 0 = no dedupe (not recommended).
+dedupe_seconds = 600
