@@ -45,12 +45,12 @@ def register(ctx) -> None:
     if registration is None:
         # The host refuses a name that a built-in command already owns and logs its
         # own warning; saying "registered" here would be a lie that costs an hour
-        # of debugging later.
+        # of debugging later. The sampler still registers: a refused command must
+        # not leave the manifest declaring a hook nobody wired.
         LOGGER.warning(
             "card-action-bridge: the host refused to register /card "
             "(a built-in command probably shadows it); clicks will not be handled"
         )
-        return
 
     def on_pre_llm_call(
         user_message: str = "",
@@ -79,4 +79,7 @@ def register(ctx) -> None:
         return None
 
     ctx.register_hook("pre_llm_call", on_pre_llm_call)
-    LOGGER.info("card-action-bridge: /card command and language sampler registered")
+    LOGGER.info(
+        "card-action-bridge: language sampler registered%s",
+        "" if registration is not None else " (/card is not, see the warning above)",
+    )

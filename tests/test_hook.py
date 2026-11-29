@@ -40,6 +40,18 @@ def test_registers_command_and_hook(tmp_path):
     assert "pre_llm_call" in ctx.hooks
 
 
+def test_hook_still_registers_when_the_command_is_refused(tmp_path, caplog):
+    ctx = FakeContext()
+    ctx.register_command = lambda *a, **k: None  # host refuses a shadowed name
+    (tmp_path / "config.toml").write_text(CONFIG, encoding="utf-8")
+    bootstrap.PLUGIN_DIR = tmp_path
+    with caplog.at_level("WARNING"):
+        bootstrap.register(ctx)
+    assert "pre_llm_call" in ctx.hooks
+    assert "card" not in ctx.commands
+    assert any("refused to register /card" in record.message for record in caplog.records)
+
+
 def test_sampler_records_language(tmp_path):
     ctx = make(tmp_path)
     ctx.hooks["pre_llm_call"](user_message="幫我看一下這個檔案", platform="feishu",

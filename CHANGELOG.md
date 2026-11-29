@@ -42,6 +42,8 @@ First release.
 - A refused `/card` registration (built-in shadowing) is logged as a warning instead
   of claiming success.
 - Error replies follow the resolved language, and a dropped reply is logged.
+- The language sampler is registered even when the host refuses `/card`, so the
+  hook declared in `plugin.yaml` is always wired.
 
 - A no-Chinese sample no longer flips a remembered Chinese session to English; one
   injected English notification used to pin a session to English for 30 days.
