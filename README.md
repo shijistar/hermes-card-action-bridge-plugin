@@ -141,6 +141,11 @@ localised card text can read the same memory:
    (the gateway will not admit an injected turn into an empty session). You get a
    clear reply telling you to send a message first.
 3. Dedupe and rate-limit counters live in memory; a gateway restart clears them.
+   A click that arrives **while a turn is already running** is delivered to the
+   agent as an interrupt message instead of reaching the plugin, so no ack is sent;
+   clicks are handled while the agent is idle.
+   A sample with no Chinese characters never overwrites a remembered Chinese
+   language — injected system text also reaches the sampler.
    A click refused by the dedupe window still counts against `max_per_hour`, because
    the rate limit is evaluated first (a blocked click is still a click).
 4. If a future Hermes release adds a built-in `/card` command, it shadows this

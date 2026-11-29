@@ -23,12 +23,19 @@ def test_variant_switch_needs_two_samples():
     assert memory.get("s") == "zh-TW"
 
 
-def test_script_switch_is_immediate():
+def test_chinese_to_english_needs_a_fresh_session():
     state = FakeState()
     memory = LanguageMemory(state, clock=lambda: 100.0)
     memory.observe("s", "zh-CN")
+    for _ in range(5):  # e.g. injected English notifications
+        memory.observe("s", "en")
+    assert memory.get("s") == "zh-CN"
+
+
+def test_english_to_chinese_is_immediate():
+    state = FakeState()
+    memory = LanguageMemory(state, clock=lambda: 100.0)
     memory.observe("s", "en")
-    assert memory.get("s") == "en"
     memory.observe("s", "zh-HK")
     assert memory.get("s") == "zh-HK"
 

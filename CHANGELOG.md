@@ -43,6 +43,9 @@ First release.
   of claiming success.
 - Error replies follow the resolved language, and a dropped reply is logged.
 
+- A no-Chinese sample no longer flips a remembered Chinese session to English; one
+  injected English notification used to pin a session to English for 30 days.
+
 ### Known limitations
 
 - A click during a running turn never reaches the plugin (Hermes treats it as typed

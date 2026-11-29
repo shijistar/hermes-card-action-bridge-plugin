@@ -74,6 +74,10 @@ Hermes stores no per-session language, so the plugin keeps its own:
 
 ## Language resolution order
 
+A sample that contains no Chinese never displaces a remembered Chinese language
+(injected English system text reaches `pre_llm_call` too); only a fresh session or a
+remembered `en` can answer in English.
+
 `language()` runs **after** the action matched, so a card we do not own can never
 write language memory. Order: `CARD_ACTION_BRIDGE_LANGUAGE` → `config.language` →
 remembered session value → button-label seed (only when the label is non-empty) →

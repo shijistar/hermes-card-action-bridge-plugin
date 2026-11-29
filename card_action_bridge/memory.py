@@ -64,7 +64,13 @@ class LanguageMemory:
                 entry["ts"] = now
                 entry["cand"] = ""
                 entry["count"] = 0
-            elif (entry.get("lang") == "en") != (lang == "en"):
+            elif lang == "en":
+                # Never let an English sample displace a Chinese memory. Injected
+                # system text (notifications, tool output) also reaches
+                # pre_llm_call, and one stray English paragraph used to pin the
+                # session to English for 30 days.
+                entry["ts"] = now
+            elif entry.get("lang") == "en":
                 entry.update({"lang": lang, "ts": now, "cand": "", "count": 0})
                 changed = True
             elif entry.get("cand") == lang:
