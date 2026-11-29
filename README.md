@@ -86,7 +86,11 @@ it. The plugin's own status replies (`denied`, `rate_limited`, …) ship in
 
 `auto` is independent of the Hermes UI language. The plugin samples the user's own
 messages (`pre_llm_call`), classifies the script, and remembers the result per
-session — persisted in plugin state, so a gateway restart does not lose it:
+session — persisted in plugin state, so a gateway restart does not lose it.
+When nothing is remembered yet, the first click seeds the memory from the button's
+own label (the `text` field of the button value); an empty label seeds nothing, and
+a remembered language is never overwritten by a seed. Buttons on cards that do not
+belong to a configured action never write language memory at all.
 
 1. no CJK characters → `en`
 2. any strong Cantonese character (唔 嘅 咗 哋 佢 …) → `zh-HK`
@@ -137,6 +141,8 @@ localised card text can read the same memory:
    (the gateway will not admit an injected turn into an empty session). You get a
    clear reply telling you to send a message first.
 3. Dedupe and rate-limit counters live in memory; a gateway restart clears them.
+   A click refused by the dedupe window still counts against `max_per_hour`, because
+   the rate limit is evaluated first (a blocked click is still a click).
 4. If a future Hermes release adds a built-in `/card` command, it shadows this
    plugin. The plugin logs a warning at startup in that case.
 5. Language memory is keyed by session id; `/new` starts a fresh language memory.

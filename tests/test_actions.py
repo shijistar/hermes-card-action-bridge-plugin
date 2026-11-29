@@ -24,6 +24,16 @@ def test_dedupe_claims_and_expires():
     assert store.claim("oc", "a", 60) is True
 
 
+def test_dedupe_window_longer_than_an_hour_is_honoured():
+    clock = [0.0]
+    store = DedupeStore(clock=lambda: clock[0])
+    assert store.claim("oc", "a", 86400) is True
+    clock[0] += 3700
+    assert store.claim("oc", "a", 86400) is False
+    clock[0] += 86400
+    assert store.claim("oc", "a", 86400) is True
+
+
 def test_dedupe_release_reopens_slot():
     store = DedupeStore(clock=lambda: 1.0)
     assert store.claim("oc", "a", 60) is True

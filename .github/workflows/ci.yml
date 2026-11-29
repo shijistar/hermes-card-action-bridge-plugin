@@ -19,12 +19,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install dev dependencies
         run: python -m pip install -r requirements-dev.txt
-      - name: Unit tests
+      # Includes tests/test_load_mode.py: the plugin is loaded through the real
+      # Hermes path (spec_from_file_location, isolated interpreter), which is the
+      # gate that catches an accidental absolute import. `hermes plugins validate`
+      # needs a full Hermes install and stays a local pre-commit check.
+      - name: Unit tests and loader gate
         run: python -m pytest -q
-      - name: Validate against a Hermes checkout (optional)
-        run: |
-          if command -v hermes >/dev/null 2>&1; then
-            hermes plugins validate .
-          else
-            echo "hermes CLI not available; relying on tests/test_load_mode.py"
-          fi

@@ -54,24 +54,51 @@ def test_no_actions_is_a_problem():
     assert any("actions" in item for item in parsed.problems)
 
 
+def test_good_allow_hours_accepted():
+    parsed = cfg.parse({"actions": [{"id": "a", "ack": "x"}],
+                        "security": {"schedule": {"allow_hours": "09:00-12:00, 22:00-02:00",
+                                                  "timezone": "Asia/Shanghai"}}})
+    assert parsed.ok, parsed.problems
+
+
 def test_duplicate_id_rejected():
     parsed = cfg.parse({"actions": [{"id": "a", "ack": "x"}, {"id": "a", "ack": "y"}]})
     assert any("duplicate" in item for item in parsed.problems)
 
 
-def test_bad_text_type():
-    parsed = cfg.parse({"actions": [{"id": "a", "ack": 3}]})
-    assert any("string or a table" in item for item in parsed.problems)
+def test_bad_text_type_drops_only_that_action(caplog):
+    with caplog.at_level("ERROR"):
+        parsed = cfg.parse({"actions": [{"id": "a", "ack": 3}, {"id": "b", "ack": "fine"}]})
+    assert parsed.ok, parsed.problems
+    assert [action.id for action in parsed.actions] == ["b"]
+    assert any("string or a table" in record.message for record in caplog.records)
 
 
-def test_unknown_language_key():
-    parsed = cfg.parse({"actions": [{"id": "a", "ack": {"fr": "bonjour"}}]})
-    assert any("unknown language" in item for item in parsed.problems)
+def test_unknown_language_key_drops_only_that_action(caplog):
+    with caplog.at_level("ERROR"):
+        parsed = cfg.parse({"actions": [{"id": "a", "ack": {"fr": "bonjour"}}, {"id": "b", "ack": "x"}]})
+    assert [action.id for action in parsed.actions] == ["b"]
+    assert any("unknown language" in record.message for record in caplog.records)
 
 
-def test_empty_ack_and_prompt():
+def test_empty_ack_and_prompt_drops_only_that_action(caplog):
+    with caplog.at_level("ERROR"):
+        parsed = cfg.parse({"actions": [{"id": "a"}, {"id": "b", "ack": "x"}]})
+    assert [action.id for action in parsed.actions] == ["b"]
+    assert any("both empty" in record.message for record in caplog.records)
+
+
+def test_all_actions_rejected_is_a_global_problem():
     parsed = cfg.parse({"actions": [{"id": "a"}]})
-    assert any("both empty" in item for item in parsed.problems)
+    assert not parsed.ok
+    assert any("every [[actions]] entry was rejected" in item for item in parsed.problems)
+
+
+def test_bad_allow_hours_and_timezone():
+    parsed = cfg.parse({"actions": [{"id": "a", "ack": "x"}],
+                        "security": {"schedule": {"allow_hours": "0900-1800", "timezone": "Asia/Shanghaih"}}})
+    assert any("cannot parse" in item for item in parsed.problems)
+    assert any("unknown timezone" in item for item in parsed.problems)
 
 
 def test_invalid_language_and_enums():
@@ -90,6 +117,18 @@ def test_unknown_key_warns(caplog):
         cfg.parse({"plugin": {"enabled": True, "enabeld": True},
                    "actions": [{"id": "a", "ack": "x"}]})
     assert any("unknown key plugin.enabeld" in record.message for record in caplog.records)
+
+
+def test_store_keeps_live_config_when_the_file_vanishes(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text('[plugin]\nenabled = true\n[[actions]]\nid = "a"\nack = "x"\n', encoding="utf-8")
+    store = cfg.ConfigStore(str(path))
+    first = store.get()
+    assert first.ok
+    path.unlink()  # atomic save in progress / NFS hiccup
+    assert store.get() is first
+    path.write_text('[plugin]\nenabled = false\n[[actions]]\nid = "a"\nack = "x"\n', encoding="utf-8")
+    assert store.get().enabled is False
 
 
 def test_store_hot_reload_and_keeps_last_good(tmp_path, caplog):

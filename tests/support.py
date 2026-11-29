@@ -58,6 +58,7 @@ class FakeContext:
 
     def register_command(self, name, handler, description="", args_hint="", argument_mode=None):
         self.commands[name] = handler
+        return object()  # the host returns a registration handle; None means "refused"
 
     def register_hook(self, name, callback):
         self.hooks[name] = callback

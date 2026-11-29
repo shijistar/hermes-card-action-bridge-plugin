@@ -36,12 +36,21 @@ def register(ctx) -> None:
     fingerprints = InjectionFingerprints()
     handler = Handler(ctx, store, memory, fingerprints)
 
-    ctx.register_command(
+    registration = ctx.register_command(
         "card",
         handler,
         description="Handle a Feishu card button click (internal).",
         args_hint="<tag> [json]",
     )
+    if registration is None:
+        # The host refuses a name that a built-in command already owns and logs its
+        # own warning; saying "registered" here would be a lie that costs an hour
+        # of debugging later.
+        LOGGER.warning(
+            "card-action-bridge: the host refused to register /card "
+            "(a built-in command probably shadows it); clicks will not be handled"
+        )
+        return
 
     def on_pre_llm_call(
         user_message: str = "",

@@ -31,7 +31,7 @@ Order matters; each step answers "may this click proceed?":
 | # | Step | Failure behaviour |
 | - | ---- | ----------------- |
 | 1 | Parse `/card <tag> {json}` | silent + debug log |
-| 2 | Match action id (`value_key`, else any string value) | no actions configured → ERROR + `not_configured`; unknown id → silent |
+| 2 | Match action id (`value_key`, else any string value) | no actions configured → ERROR + `not_configured`; unknown id → silent (and no language memory is written) |
 | 3 | `[plugin] enabled` | `disabled` reply + info log |
 | 4 | `action.enabled` | silent + info log |
 | 5 | Allowlists (`deny_*` → `chat_types` → `chat_ids` → `user_ids` → `empty_allowlist`) | `denied` reply |
@@ -71,6 +71,13 @@ Hermes stores no per-session language, so the plugin keeps its own:
   500 entries / 30 days;
 - switching between Chinese variants needs two consecutive samples; Chinese ↔
   English switches immediately.
+
+## Language resolution order
+
+`language()` runs **after** the action matched, so a card we do not own can never
+write language memory. Order: `CARD_ACTION_BRIDGE_LANGUAGE` → `config.language` →
+remembered session value → button-label seed (only when the label is non-empty) →
+`en`.
 
 ## Config validation
 

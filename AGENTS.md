@@ -9,7 +9,9 @@ Chinese appears only inside `locales/zh-*.json` and in user-facing example text.
 
 1. **Relative imports only.** Hermes loads `__init__.py` through
    `spec_from_file_location` without adding the plugin directory to `sys.path`.
-   `tests/test_load_mode.py` fails if this is broken; never weaken that test.
+   `tests/test_load_mode.py` runs the real loader in an isolated interpreter
+   (`python -I`, so the repo root is not importable); never weaken it — an
+   in-process test cannot catch this because conftest puts the repo on `sys.path`.
 2. **No third-party runtime dependencies.** `tomllib`, `json`, `zoneinfo` are
    enough. Declaring dependencies makes non-interactive `plugins install --enable`
    fail closed.

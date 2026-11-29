@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import threading
 import tomllib
 from dataclasses import dataclass, field
 from typing import Any
 
 LOGGER = logging.getLogger(__name__)
+
+_WINDOW = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$")
 
 LANGUAGES: tuple[str, ...] = ("en", "zh-CN", "zh-TW", "zh-HK")
 CHAT_TYPES: tuple[str, ...] = ("dm", "group")
@@ -117,6 +120,31 @@ def _int(raw: Any, where: str, problems: list[str], default: int) -> int:
     return raw
 
 
+def _check_windows(value: str, where: str, problems: list[str]) -> None:
+    """Reject a malformed ``allow_hours`` at load time instead of failing every click."""
+    if not value.strip():
+        return
+    for chunk in value.split(","):
+        match = _WINDOW.match(chunk)
+        if not match:
+            problems.append(f"{where}: cannot parse {chunk.strip()!r} (expected HH:MM-HH:MM)")
+            continue
+        for hour, minute in ((match.group(1), match.group(2)), (match.group(3), match.group(4))):
+            if int(hour) > 23 or int(minute) > 59:
+                problems.append(f"{where}: out-of-range time {hour}:{minute} in {chunk.strip()!r}")
+
+
+def _check_timezone(value: str, where: str, problems: list[str]) -> None:
+    if not value:
+        return
+    try:
+        from zoneinfo import ZoneInfo
+
+        ZoneInfo(value)
+    except Exception:
+        problems.append(f"{where}: unknown timezone {value!r}")
+
+
 def _warn_unknown(raw: Any, allowed: set[str], where: str) -> None:
     if not isinstance(raw, dict):
         return
@@ -126,6 +154,12 @@ def _warn_unknown(raw: Any, allowed: set[str], where: str) -> None:
 
 
 def _parse_action(raw: Any, index: int, problems: list[str]) -> Action | None:
+    """Parse one action into its own problem list.
+
+    A broken action is dropped with an ERROR while its siblings keep working
+    (plan §3: "that action counts as not configured"); only structural problems
+    stay global.
+    """
     where = f"actions[{index}]"
     if not isinstance(raw, dict):
         problems.append(f"{where}: must be a table")
@@ -220,6 +254,8 @@ def parse(data: dict[str, Any], path: str = "") -> Config:
     if not isinstance(timezone, str):
         problems.append("security.schedule.timezone: must be a string")
         timezone = ""
+    _check_windows(allow_hours, "security.schedule.allow_hours", problems)
+    _check_timezone(timezone, "security.schedule.timezone", problems)
     ts_key = age_raw.get("ts_key", "ts")
     if not isinstance(ts_key, str):
         problems.append("security.card_age.ts_key: must be a string")
@@ -232,7 +268,12 @@ def parse(data: dict[str, Any], path: str = "") -> Config:
     actions: list[Action] = []
     seen: set[str] = set()
     for index, raw in enumerate(actions_raw):
-        action = _parse_action(raw, index, problems)
+        local: list[str] = []
+        action = _parse_action(raw, index, local)
+        if local:
+            for problem in local:
+                LOGGER.error("card-action-bridge config: %s (action dropped)", problem)
+            continue
         if action is None:
             continue
         if action.id in seen:
@@ -242,6 +283,8 @@ def parse(data: dict[str, Any], path: str = "") -> Config:
         actions.append(action)
     if not actions_raw:
         problems.append("actions: no [[actions]] configured")
+    elif not actions:
+        problems.append("actions: every [[actions]] entry was rejected, see the log")
 
     return Config(
         enabled=enabled,
@@ -294,6 +337,11 @@ class ConfigStore:
             try:
                 stat = os.stat(self._path)
             except OSError:
+                # Editors save atomically (temp + rename) and network mounts hiccup:
+                # a momentary ENOENT must not replace a good config with an error one.
+                if self._config is not None and self._config.ok:
+                    LOGGER.debug("card-action-bridge config: transient read failure, keeping the live config")
+                    return self._config
                 self._config = Config(problems=(f"config: cannot read {self._path}",), path=self._path)
                 self._stamp = None
                 return self._config

@@ -41,7 +41,7 @@ def candidate_ids(payload: dict[str, Any], value_key: str) -> Iterator[str]:
 @dataclass
 class _Slot:
     stamp: float
-    done: bool = False
+    expires: float
 
 
 class DedupeStore:
@@ -62,7 +62,7 @@ class DedupeStore:
             slot = self._slots.get((chat_id, action_id))
             if slot is not None and now - slot.stamp < window:
                 return False
-            self._slots[(chat_id, action_id)] = _Slot(stamp=now)
+            self._slots[(chat_id, action_id)] = _Slot(stamp=now, expires=now + window)
             return True
 
     def release(self, chat_id: str, action_id: str) -> None:
@@ -70,7 +70,8 @@ class DedupeStore:
             self._slots.pop((chat_id, action_id), None)
 
     def _purge(self, now: float) -> None:
-        stale = [key for key, slot in self._slots.items() if now - slot.stamp > 3600]
+        # Per-slot expiry: a long dedupe_seconds must not be silently capped at an hour.
+        stale = [key for key, slot in self._slots.items() if now > slot.expires]
         for key in stale:
             self._slots.pop(key, None)
 

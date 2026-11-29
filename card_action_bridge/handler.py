@@ -60,6 +60,13 @@ class Handler:
 
     # -- language -----------------------------------------------------------
     def language(self, config: Config, session_id: str, payload: dict[str, Any] | None = None) -> str:
+        """Resolve the reply language.
+
+        ``payload`` is only passed once the click matched one of *our* actions: an
+        unknown action (someone else's card) must never write language memory. The
+        button label seeds the memory only when it is a non-empty string — an empty
+        sample classifies as English and would pin the session to en.
+        """
         override = (os.environ.get(LANGUAGE_ENV) or "").strip()
         if override in VALID_LANGUAGES:
             return override
@@ -68,15 +75,15 @@ class Handler:
         remembered = self._memory.get(session_id)
         if remembered:
             return remembered
-        # Nothing sampled yet (fresh session, or the first click after install).
-        # The button carries a label written by whoever sent the card; use it as a
-        # one-off seed so the very first reply is not needlessly English.
-        seed = langdetect.classify(str((payload or {}).get("text") or ""))
-        if seed is None and langdetect.has_cjk(str((payload or {}).get("text") or "")):
-            seed = "zh-CN"
-        if seed:
-            self._memory.observe(session_id, seed)
-            return seed
+        if payload is None:
+            return "en"
+        label = payload.get("text")
+        label = label.strip() if isinstance(label, str) else ""
+        if label:
+            seed = langdetect.classify(label) or ("zh-CN" if langdetect.has_cjk(label) else None)
+            if seed:
+                self._memory.observe(session_id, seed)
+                return seed
         return "en"
 
     def _reply(self, text: str) -> bool:
@@ -86,6 +93,9 @@ class Handler:
             handle = self._ctx.post_message(text)
         except Exception:
             LOGGER.warning("card-action-bridge: reply failed", exc_info=True)
+            return False
+        if handle is None:
+            LOGGER.warning("card-action-bridge: reply dropped (no conversation for this click)")
             return False
         ok = getattr(handle, "ok", True)
         if not ok:
@@ -98,6 +108,7 @@ class Handler:
         chat_type = getattr(source, "chat_type", "") or ""
         user_ids = [getattr(source, "user_id", None), getattr(source, "user_id_alt", None)]
         claimed: tuple[str, str] | None = None
+        lang = "en"
         try:
             parsed = parse_args(raw_args)
             if parsed is None:
@@ -105,20 +116,22 @@ class Handler:
             tag, payload = parsed
 
             config = self._store.get()
-            lang = self.language(config, session_id, payload)
             if not config.ok:
                 LOGGER.error("card-action-bridge: refusing click, config problems: %s", "; ".join(config.problems))
-                self._reply(i18n.t("bridge.not_configured", lang))
+                self._reply(i18n.t("bridge.not_configured", self.language(config, session_id)))
                 return None
 
             action = self._match(config, payload)
             if action is None:
                 if not config.actions:
                     LOGGER.error("card-action-bridge: no actions configured")
-                    self._reply(i18n.t("bridge.not_configured", lang))
+                    self._reply(i18n.t("bridge.not_configured", self.language(config, session_id)))
                 else:
                     LOGGER.debug("card-action-bridge: unknown action tag=%s payload keys=%s", tag, sorted(payload))
                 return None
+
+            # Only now is the click provably ours, so it may seed/settle the language.
+            lang = self.language(config, session_id, payload)
 
             if not config.enabled:
                 LOGGER.info("card-action-bridge: plugin disabled, click on %s ignored", action.id)
@@ -179,7 +192,7 @@ class Handler:
             if claimed:
                 self._dedupe.release(*claimed)
             try:
-                self._reply(i18n.t("bridge.error", "en"))
+                self._reply(i18n.t("bridge.error", lang if lang != "auto" else "en"))
             except Exception:
                 LOGGER.debug("card-action-bridge: error reply failed", exc_info=True)
             return None

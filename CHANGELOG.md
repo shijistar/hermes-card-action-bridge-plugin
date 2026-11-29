@@ -25,6 +25,24 @@ First release.
 - `post-install.sh` (idempotent), `config.example.toml` with a comment per option,
   and a CI workflow.
 
+### Fixed
+
+- An empty button label no longer seeds the session language as English, and the
+  language is resolved only after a click matches a configured action, so foreign
+  cards cannot write language memory.
+- A transient config read failure (editor atomic save, network mount) keeps the last
+  valid configuration instead of refusing every click.
+- `dedupe_seconds` longer than one hour is no longer silently capped at an hour.
+- Malformed `allow_hours` and unknown `timezone` values are rejected at load time
+  instead of failing every click / silently using the wrong zone.
+- A broken action no longer disables the whole plugin: it is dropped with an ERROR
+  while its siblings keep working.
+- The loader test now runs in an isolated interpreter, so an accidental absolute
+  import fails in CI instead of only in production.
+- A refused `/card` registration (built-in shadowing) is logged as a warning instead
+  of claiming success.
+- Error replies follow the resolved language, and a dropped reply is logged.
+
 ### Known limitations
 
 - A click during a running turn never reaches the plugin (Hermes treats it as typed

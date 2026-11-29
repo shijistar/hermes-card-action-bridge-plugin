@@ -73,6 +73,19 @@ def test_button_label_does_not_override_remembered_language(tmp_path):
     assert ctx.replies == ["Working on it..."]
 
 
+def test_click_without_label_does_not_pin_english(tmp_path):
+    handler, ctx, memory = build(tmp_path)
+    click(handler, payload='{"soul_watch_action": "check-now"}')
+    assert memory.get("s1") is None  # an empty label must never seed "en"
+
+
+def test_unknown_action_never_writes_language_memory(tmp_path):
+    handler, ctx, memory = build(tmp_path)
+    click(handler, '{"soul_watch_action": "other", "text": "是，现在检查"}')
+    assert memory.get("s1") is None
+    assert ctx.replies == []
+
+
 def test_disabled_plugin_replies_and_does_not_inject(tmp_path):
     handler, ctx, _ = build(tmp_path, enabled="false")
     click(handler)
